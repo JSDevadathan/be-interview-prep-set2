@@ -152,6 +152,38 @@ class BookControllerTest {
                 .andExpect(jsonPath("$.publishedYear").value(2001));
     }
 
+    @Test
+    void updatingToAnotherBooksIsbnReturns409() throws Exception {
+        createBook("Book A", "Author A", "111", 2000);
+        long b = createBook("Book B", "Author B", "222", 2001);
+
+        mvc.perform(put("/api/books/{id}", b).contentType(MediaType.APPLICATION_JSON)
+                        .content(bookJson("Book B", "Author B", "111", 2001)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("A book with ISBN 111 already exists"));
+    }
+
+    @Test
+    void missingBookReturns404ForUpdateDeleteAndReturn() throws Exception {
+        long missing = 999_999L;
+
+        mvc.perform(put("/api/books/{id}", missing).contentType(MediaType.APPLICATION_JSON)
+                        .content(bookJson("T", "A", "1", 2000)))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/books/{id}", missing)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/books/{id}/return", missing)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void borrowingWithBlankMemberIdReturns400() throws Exception {
+        long id = createBook("DDD", "Eric Evans", "9780321125217", 2003);
+
+        borrow(id, " ")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.memberId").exists());
+        mvc.perform(get("/api/books/{id}", id)).andExpect(jsonPath("$.available").value(true));
+    }
+
     private long createBook(String title, String author, String isbn, int year) throws Exception {
         String body = postBook(title, author, isbn, year)
                 .andExpect(status().isCreated())
