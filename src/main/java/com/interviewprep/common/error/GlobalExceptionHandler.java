@@ -6,6 +6,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -40,6 +41,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", "The request conflicts with existing data");
+    }
+
+    /**
+     * A load-modify-save whose UPDATE hit 0 rows at commit: another request deleted (or, with @Version,
+     * changed) the row in between. Hibernate checks the row count and Spring raises this exception.
+     * It is a state conflict the client can resolve by reloading, so 409 rather than a 500.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLocking(OptimisticLockingFailureException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflict",
+                "The resource was changed or deleted by another request; reload it and try again");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
