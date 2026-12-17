@@ -1,5 +1,6 @@
 package com.interviewprep.library;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
@@ -14,9 +15,11 @@ import com.interviewprep.common.error.NotFoundException;
 public class BookService {
 
     private final BookRepository books;
+    private final Clock clock;
 
-    public BookService(BookRepository books) {
+    public BookService(BookRepository books, Clock clock) {
         this.books = books;
+        this.clock = clock;
     }
 
     @Transactional
@@ -56,6 +59,24 @@ public class BookService {
     @Transactional
     public void delete(Long id) {
         books.delete(find(id));
+    }
+
+    @Transactional
+    public BookResponse borrow(Long id, String memberId) {
+        if (books.borrowIfAvailable(id, memberId.trim(), clock.instant()) == 0) {
+            find(id); // 404 if the book does not exist...
+            throw new ConflictException("Book " + id + " is already borrowed"); // ...otherwise it is taken
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public BookResponse returnBook(Long id) {
+        if (books.returnIfBorrowed(id) == 0) {
+            find(id);
+            throw new ConflictException("Book " + id + " is not currently borrowed");
+        }
+        return get(id);
     }
 
     private Book find(Long id) {

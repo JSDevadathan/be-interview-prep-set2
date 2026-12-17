@@ -49,6 +49,16 @@ public class BookController {
         return service.update(id, request);
     }
 
+    @PostMapping("/{id}/borrow")
+    public BookResponse borrow(@PathVariable Long id, @Valid @RequestBody BorrowRequest request) {
+        return service.borrow(id, request.memberId());
+    }
+
+    @PostMapping("/{id}/return")
+    public BookResponse returnBook(@PathVariable Long id) {
+        return service.returnBook(id);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
