@@ -58,7 +58,10 @@ public class BookService {
 
     @Transactional
     public void delete(Long id) {
-        books.delete(find(id));
+        if (books.deleteIfAvailable(id) == 0) {
+            find(id);
+            throw new ConflictException("Book " + id + " is currently borrowed and cannot be deleted");
+        }
     }
 
     @Transactional

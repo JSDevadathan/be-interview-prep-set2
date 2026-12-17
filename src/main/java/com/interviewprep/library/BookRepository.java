@@ -26,4 +26,9 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Book b set b.borrowedBy = null, b.borrowedAt = null where b.id = :id and b.borrowedBy is not null")
     int returnIfBorrowed(@Param("id") Long id);
+
+    /** Deletes only an available book, in one statement, so a borrow can't slip in between check and delete. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from Book b where b.id = :id and b.borrowedBy is null")
+    int deleteIfAvailable(@Param("id") Long id);
 }
