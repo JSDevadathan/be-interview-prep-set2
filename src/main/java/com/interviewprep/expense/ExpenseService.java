@@ -1,7 +1,12 @@
 package com.interviewprep.expense;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -39,6 +44,24 @@ public class ExpenseService {
                 .and(ExpenseSpecifications.inCategory(category));
         return expenses.findAll(spec, Sort.by(Sort.Order.desc("spentOn"), Sort.Order.desc("id")))
                 .stream().map(ExpenseResponse::from).toList();
+    }
+
+    /**
+     * The month is the half-open range [1st of the month, 1st of the next month): the first and the last
+     * day are both inside, and there is no month-length or leap-year arithmetic to get wrong.
+     */
+    @Transactional(readOnly = true)
+    public ExpenseSummaryResponse summary(YearMonth month) {
+        BigDecimal zero = BigDecimal.ZERO.setScale(Expense.SCALE);
+        Map<Category, BigDecimal> totals = new EnumMap<>(Category.class);
+        for (Category category : Category.values()) {
+            totals.put(category, zero);
+        }
+        for (CategoryTotal row : expenses.totalsByCategory(month.atDay(1), month.plusMonths(1).atDay(1))) {
+            totals.put(row.category(), row.total().setScale(Expense.SCALE, RoundingMode.UNNECESSARY));
+        }
+        BigDecimal overall = totals.values().stream().reduce(zero, BigDecimal::add);
+        return new ExpenseSummaryResponse(month, totals, overall);
     }
 
     @Transactional(readOnly = true)

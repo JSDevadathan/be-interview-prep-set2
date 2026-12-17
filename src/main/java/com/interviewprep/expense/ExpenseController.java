@@ -2,6 +2,7 @@ package com.interviewprep.expense;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -41,6 +42,12 @@ public class ExpenseController {
                                       @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
                                       @RequestParam(required = false) Category category) {
         return service.list(from, to, category);
+    }
+
+    /** {@code GET /api/expenses/summary?month=2026-01}: total per category plus the overall total. */
+    @GetMapping("/summary")
+    public ExpenseSummaryResponse summary(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        return service.summary(month);
     }
 
     @GetMapping("/{id}")
