@@ -1,11 +1,15 @@
 package com.interviewprep.expense;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.interviewprep.common.error.ApiException;
 import com.interviewprep.common.error.NotFoundException;
 
 @Service
@@ -23,9 +27,17 @@ public class ExpenseService {
         return ExpenseResponse.from(expenses.save(expense));
     }
 
+    /** Every filter is optional; {@code from} and {@code to} are both inclusive. Newest first. */
     @Transactional(readOnly = true)
-    public List<ExpenseResponse> list() {
-        return expenses.findAll(Sort.by(Sort.Order.desc("spentOn"), Sort.Order.desc("id")))
+    public List<ExpenseResponse> list(LocalDate from, LocalDate to, Category category) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bad request",
+                    "'from' (" + from + ") must not be after 'to' (" + to + ")");
+        }
+        Specification<Expense> spec = Specification.where(ExpenseSpecifications.onOrAfter(from))
+                .and(ExpenseSpecifications.onOrBefore(to))
+                .and(ExpenseSpecifications.inCategory(category));
+        return expenses.findAll(spec, Sort.by(Sort.Order.desc("spentOn"), Sort.Order.desc("id")))
                 .stream().map(ExpenseResponse::from).toList();
     }
 
