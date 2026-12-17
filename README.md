@@ -29,7 +29,7 @@ The API starts on `http://localhost:8080`. The H2 console is at `/h2-console` (J
 | # | Question | PR link |
 |---|----------|---------|
 | 1 | Library API | [#1](https://github.com/JSDevadathan/be-interview-prep-set2/pull/1) |
-| 2 | Expense Tracker | |
+| 2 | Expense Tracker | [#2](https://github.com/JSDevadathan/be-interview-prep-set2/pull/2) |
 | 3 | File Upload Service | |
 | 4 | API Rate Limiting | |
 | 5 | Appointment Booking | |
