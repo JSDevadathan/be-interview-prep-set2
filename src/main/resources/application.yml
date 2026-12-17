@@ -12,3 +12,20 @@ spring:
   h2:
     console:
       enabled: true
+  servlet:
+    multipart:
+      # The upload limit. FileService reads this same value, so there is one place to change it.
+      max-file-size: 5MB
+      # Room for the multipart boundaries and headers around one 5 MB file.
+      max-request-size: 6MB
+
+server:
+  tomcat:
+    # Tomcat drops the connection instead of sending our 413 if it must discard more than 2 MB (the
+    # default) of a rejected upload. Reading up to 10 MB lets clients slightly over the limit see the error.
+    max-swallow-size: 10MB
+
+app:
+  files:
+    # Relative to the working directory. Ignored by git.
+    storage-dir: uploads
