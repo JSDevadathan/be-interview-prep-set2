@@ -69,7 +69,11 @@ public class ExpenseService {
         return ExpenseResponse.from(find(id));
     }
 
-    /** Full replace (PUT). Two concurrent edits: the last one to commit wins, which is what PUT means. */
+    /**
+     * Full replace (PUT). Two concurrent edits: the last one to commit wins, which is what PUT means.
+     * A DELETE that commits between our read and our UPDATE leaves 0 rows to update: Hibernate detects
+     * that at commit and GlobalExceptionHandler answers 409.
+     */
     @Transactional
     public ExpenseResponse update(Long id, ExpenseRequest request) {
         Expense expense = find(id);
