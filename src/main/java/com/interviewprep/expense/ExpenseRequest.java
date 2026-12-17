@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 /**
  * Jackson reads a JSON number straight into {@link BigDecimal} from its text, so {@code 0.1} arrives as
  * exactly 0.1 (it never passes through a double). {@code @Digits} rejects a third decimal place instead
- * of rounding it away; trailing zeros are fine (1.230 is accepted as 1.23).
+ * of rounding it away. It counts the decimals as written, so even 1.230 is rejected: send 1.23.
  */
 public record ExpenseRequest(
         @NotNull
