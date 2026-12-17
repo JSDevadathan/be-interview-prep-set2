@@ -30,14 +30,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(NotFoundException.class)
-    ProblemDetail handleNotFound(NotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage());
-    }
-
-    @ExceptionHandler(ConflictException.class)
-    ProblemDetail handleConflict(ConflictException ex) {
-        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    /** Covers NotFoundException (404), ConflictException (409) and any feature-specific subclass. */
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(problem(ex.getStatus(), ex.getTitle(), ex.getMessage()));
     }
 
     /** Safety net for unique constraints hit by a race that slipped past the service-level check. */
