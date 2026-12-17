@@ -3,11 +3,14 @@ package com.interviewprep.files;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.NoSuchFileException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -23,6 +26,7 @@ import com.interviewprep.common.error.NotFoundException;
 @Service
 public class FileService {
 
+    private static final Logger log = LoggerFactory.getLogger(FileService.class);
     private static final int MAX_NAME_LENGTH = 255;
 
     private final StoredFileRepository files;
@@ -77,6 +81,43 @@ public class FileService {
     @Transactional(readOnly = true)
     public FileResponse get(Long id) {
         return FileResponse.from(find(id));
+    }
+
+    /**
+     * Opens the stream here rather than handing the controller a path: the stream stays readable even if a
+     * delete removes the file while it is being sent (on Linux; Windows refuses to delete an open file).
+     * A record whose bytes are gone is treated as not found rather than a 500.
+     */
+    @Transactional(readOnly = true)
+    public FileDownload download(Long id) {
+        StoredFile file = find(id);
+        try {
+            return new FileDownload(file.getOriginalName(), file.getContentType(), file.getSize(),
+                    storage.read(file.getStorageKey()));
+        } catch (NoSuchFileException e) {
+            log.warn("File {} has a record but no bytes on disk (key {})", id, file.getStorageKey());
+            throw notFound(id);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Deletes the record first, then the bytes. The conditional DELETE decides races: of two concurrent
+     * deletes only one gets a row count of 1, the other gets 404. If removing the bytes then fails, we
+     * are left with an orphan file nobody can reach, which is harmless and logged, instead of a record
+     * pointing at nothing.
+     */
+    public void delete(Long id) {
+        StoredFile file = find(id);
+        if (files.deleteByIdReturningCount(id) == 0) {
+            throw notFound(id);
+        }
+        try {
+            storage.delete(file.getStorageKey());
+        } catch (UncheckedIOException e) {
+            log.warn("Deleted record {} but could not delete its file {}", id, file.getStorageKey(), e);
+        }
     }
 
     private StoredFile find(Long id) {

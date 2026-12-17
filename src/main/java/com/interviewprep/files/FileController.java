@@ -1,10 +1,15 @@
 package com.interviewprep.files;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,5 +44,28 @@ public class FileController {
     @GetMapping("/{id}")
     public FileResponse get(@PathVariable Long id) {
         return service.get(id);
+    }
+
+    /**
+     * Sent as an attachment with the original name. {@code filename*} (RFC 5987) carries non-ASCII names
+     * safely; Spring quotes and escapes the value, so a name can't inject extra header parameters.
+     * {@code nosniff} stops browsers guessing a different type than the one we detected.
+     */
+    @GetMapping("/{id}/content")
+    public ResponseEntity<InputStreamResource> download(@PathVariable Long id) {
+        FileDownload file = service.download(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .contentLength(file.size())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.originalName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(file.content()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
