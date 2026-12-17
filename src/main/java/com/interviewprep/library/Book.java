@@ -2,6 +2,8 @@ package com.interviewprep.library;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -10,7 +12,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+/**
+ * {@code @DynamicUpdate}: Hibernate's UPDATE writes only the columns that changed. Without it an edit
+ * (PUT) rewrites every column from the copy it loaded, including {@code borrowed_by}, and would erase
+ * a borrow or return that committed in between. Borrow state is changed only by the conditional
+ * queries in {@link BookRepository}.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn"))
 public class Book {
 
