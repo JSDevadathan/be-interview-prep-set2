@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -62,8 +64,9 @@ public class FileService {
         String key = UUID.randomUUID().toString();
         storage.write(key, open(upload));
         try {
-            StoredFile saved = files.save(new StoredFile(key, name, type.mediaType(), upload.getSize(),
-                    clock.instant()));
+            // Microseconds, the database column's precision, so this response matches later reads.
+            Instant uploadedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            StoredFile saved = files.save(new StoredFile(key, name, type.mediaType(), upload.getSize(), uploadedAt));
             return FileResponse.from(saved);
         } catch (RuntimeException e) {
             storage.delete(key);
