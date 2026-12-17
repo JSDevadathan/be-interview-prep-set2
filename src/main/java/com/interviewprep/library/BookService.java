@@ -3,6 +3,7 @@ package com.interviewprep.library;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,8 +31,10 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookResponse> list() {
-        return books.findAll(Sort.by("id")).stream().map(BookResponse::from).toList();
+    public List<BookResponse> search(String title, String author) {
+        Specification<Book> spec = Specification.where(BookSpecifications.titleContains(title))
+                .and(BookSpecifications.authorContains(author));
+        return books.findAll(spec, Sort.by("id")).stream().map(BookResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

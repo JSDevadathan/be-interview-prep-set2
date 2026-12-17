@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
@@ -31,9 +32,11 @@ public class BookController {
         return ResponseEntity.created(URI.create("/api/books/" + created.id())).body(created);
     }
 
+    /** Lists all books; {@code title} and {@code author} optionally narrow the list (case-insensitive contains). */
     @GetMapping
-    public List<BookResponse> list() {
-        return service.list();
+    public List<BookResponse> list(@RequestParam(required = false) String title,
+                                   @RequestParam(required = false) String author) {
+        return service.search(title, author);
     }
 
     @GetMapping("/{id}")
